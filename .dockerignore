@@ -1,0 +1,10 @@
+.gradle
+build
+dist/*
+!dist/orm-learning-platform.jar
+data
+.idea
+.vscode
+.git
+.env
+*.log

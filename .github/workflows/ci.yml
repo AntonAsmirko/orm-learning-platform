@@ -1,0 +1,29 @@
+name: Java CI
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Check Java sources, run tests and assemble the application
+        run: sh gradlew --no-daemon check assemble
+      - name: Stage the verified executable JAR for Docker
+        run: |
+          mkdir -p dist
+          cp build/libs/orm-learning-platform-1.0.0.jar dist/orm-learning-platform.jar
+      - name: Check the containers with PostgreSQL
+        run: |
+          export DB_PASSWORD="$(openssl rand -hex 24)"
+          trap 'docker compose down --volumes' EXIT
+          docker compose up --build --wait --wait-timeout 180
+          curl --fail --silent --show-error http://localhost:8080/actuator/health | jq -e '.status == "UP"'
+          curl --fail --silent --show-error --retry 5 --retry-all-errors http://localhost:8080/api/courses | jq -e 'any(.[]; .title == "ORM и Hibernate")'
